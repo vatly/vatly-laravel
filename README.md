@@ -148,7 +148,7 @@ $user->subscription()->model()->cancellation_reason;   // why it was canceled: p
 
 // Subscription operations
 $user->subscription()->swap('subscription_plan_7Hd9Kf2Lm');
-$user->subscription()->cancel();                        // Vatly decides immediate vs grace
+$user->subscription()->cancel();                        // at the end of the current period (grace period)
 $user->subscription()->resume();                        // while in grace period
 $user->subscription()->updateBilling();                 // signed link for hosted update flow
 
