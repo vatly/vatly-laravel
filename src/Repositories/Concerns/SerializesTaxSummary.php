@@ -18,7 +18,7 @@ use Vatly\API\Types\TaxSummaryRate;
  *
  *   [
  *     'taxRate' => ['name' => string, 'percentage' => float, 'taxablePercentage' => float],
- *     'amount'  => int,    // integer cents, via Money::toCents()
+ *     'amount'  => int,    // integer minor units (cents for EUR, yen for JPY), via Money::toMinorUnits()
  *     'currency'=> string, // ISO currency of the amount
  *   ]
  *
@@ -44,7 +44,7 @@ trait SerializesTaxSummary
                     'percentage' => $item->taxRate->percentage,
                     'taxablePercentage' => $item->taxRate->taxablePercentage,
                 ],
-                'amount' => $item->amount->toCents(),
+                'amount' => $item->amount->toMinorUnits(),
                 'currency' => $item->amount->currency,
             ];
         }
