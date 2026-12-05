@@ -156,7 +156,7 @@ class Order extends Model implements OrderInterface
     // so consumers can iterate the orders relation and ask each model directly.
 
     /**
-     * Subtotal (net of tax, in integer cents) that has been reversed —
+     * Subtotal (net of tax, in integer minor units of the order currency) that has been reversed —
      * refunded and/or charged back — per the live API order.
      */
     public function reversedSubtotal(): int
@@ -165,7 +165,7 @@ class Order extends Model implements OrderInterface
     }
 
     /**
-     * Subtotal (net of tax, in integer cents) still available to reverse per
+     * Subtotal (net of tax, in integer minor units of the order currency) still available to reverse per
      * the live API order.
      */
     public function refundableSubtotal(): int

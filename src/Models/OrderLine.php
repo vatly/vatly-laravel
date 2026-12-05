@@ -23,9 +23,9 @@ use Vatly\Fluent\Contracts\OrderLineInterface;
  * @property string $order_vatly_id The Vatly id of the parent order this line belongs to.
  * @property string $description
  * @property int $quantity
- * @property int $base_price Per-unit base price (before quantity), in integer cents.
- * @property int $total Gross line total (including tax), in integer cents.
- * @property int $subtotal Net line subtotal (net of tax), in integer cents.
+ * @property int $base_price Per-unit base price (before quantity), in integer minor units of the order currency (cents for EUR, yen for JPY).
+ * @property int $total Gross line total (including tax), in integer minor units of the order currency (cents for EUR, yen for JPY).
+ * @property int $subtotal Net line subtotal (net of tax), in integer minor units of the order currency (cents for EUR, yen for JPY).
  * @property array<int, array{taxRate: array{name: string, percentage: float, taxablePercentage: float}, amount: int, currency: string}>|null $tax_summary
  * @property string|null $product_type
  * @property string|null $product_id

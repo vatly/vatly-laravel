@@ -823,6 +823,83 @@ class VatlyInboundWebhookControllerTest extends BaseTestCase
         );
     }
 
+    /**
+     * Amounts are stored in the currency's minor unit: cents for EUR, whole
+     * yen for JPY (0 decimals), fils for BHD (3 decimals).
+     */
+    #[DataProvider('minorUnitCurrencies')]
+    public function test_money_webhooks_store_amounts_in_the_currency_minor_unit(
+        string $currency,
+        string $total,
+        string $subtotal,
+        string $tax,
+        int $totalMinor,
+        int $subtotalMinor,
+        int $taxMinor,
+    ): void {
+        User::factory()->create(['vatly_id' => 'customer_abc']);
+        $amounts = [
+            'customerId' => 'customer_abc',
+            'totalValue' => $total,
+            'subtotalValue' => $subtotal,
+            'currency' => $currency,
+            'taxRates' => [['name' => 'VAT', 'percentage' => 10.0, 'taxablePercentage' => 100.0, 'amount' => $tax]],
+        ];
+
+        $this->postOrderWebhook('order.paid', $this->buildApiOrder($amounts + [
+            'id' => 'order_minor',
+            'invoiceNumber' => null,
+            'paymentMethod' => null,
+            'lines' => [[
+                'id' => 'order_item_minor',
+                'description' => 'Course',
+                'quantity' => 1,
+                'basePriceValue' => $total,
+                'totalValue' => $total,
+                'subtotalValue' => $subtotal,
+            ]],
+        ]))->assertStatus(201);
+        $this->postRefundWebhook('refund.completed', $this->buildApiRefund($amounts + [
+            'id' => 'refund_minor',
+            'originalOrderId' => 'order_minor',
+            'status' => 'refunded',
+        ]))->assertStatus(201);
+        $this->postChargebackWebhook('order.chargeback_received', $this->buildApiChargeback($amounts + [
+            'id' => 'chargeback_minor',
+            'originalOrderId' => 'order_minor',
+            'status' => 'pending',
+        ]))->assertStatus(201);
+
+        foreach ([
+            Order::where('vatly_id', 'order_minor')->firstOrFail(),
+            Refund::where('vatly_id', 'refund_minor')->firstOrFail(),
+            Chargeback::where('vatly_id', 'chargeback_minor')->firstOrFail(),
+        ] as $row) {
+            $this->assertSame($totalMinor, $row->total, $row::class.' total');
+            $this->assertSame($subtotalMinor, $row->subtotal, $row::class.' subtotal');
+            $this->assertSame($currency, $row->currency, $row::class.' currency');
+            $this->assertSame($taxMinor, $row->tax_summary[0]['amount'], $row::class.' tax');
+        }
+        $this->assertDatabaseHas('vatly_order_lines', [
+            'vatly_id' => 'order_item_minor',
+            'base_price' => $totalMinor,
+            'total' => $totalMinor,
+            'subtotal' => $subtotalMinor,
+        ]);
+    }
+
+    /**
+     * @return array<string, array{string, string, string, string, int, int, int}>
+     */
+    public static function minorUnitCurrencies(): array
+    {
+        return [
+            'EUR, unchanged: cents' => ['EUR', '99.00', '81.82', '17.18', 9900, 8182, 1718],
+            'JPY: whole yen, not yen x 100' => ['JPY', '1234', '1122', '112', 1234, 1122, 112],
+            'BHD: fils, no truncated third decimal' => ['BHD', '12.345', '11.223', '1.122', 12345, 11223, 1122],
+        ];
+    }
+
     public function test_it_persists_a_refund_from_webhook(): void
     {
         $user = User::factory()->create(['vatly_id' => 'customer_abc']);
