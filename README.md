@@ -180,8 +180,8 @@ $order->chargebacks;                                    // chargebacks against t
 $order->isReversed();                                   // any subtotal reversed?
 $order->isPartiallyReversed();                          // reversed, but not in full
 $order->isFullyReversed();                              // full subtotal reversed
-$order->reversedSubtotal();                             // reversed subtotal, in cents
-$order->refundableSubtotal();                           // still-reversible subtotal, in cents
+$order->reversedSubtotal();                             // reversed subtotal, in minor units
+$order->refundableSubtotal();                           // still-reversible subtotal, in minor units
 
 // Static finders
 $user = User::findBillable('customer_xyz');             // ?User
@@ -208,7 +208,7 @@ Vatly events are dispatched on Laravel's event bus — register listeners the us
 use Vatly\API\Webhooks\Events\OrderPaid;
 
 Event::listen(OrderPaid::class, function (OrderPaid $event) {
-    $event->total->toCents();   // 9900 — minor units
+    $event->total->toMinorUnits(); // 9900 — minor units (1234 for ¥1234)
     $event->total->currency;    // "EUR"
 
     // send receipt, etc.
@@ -224,7 +224,7 @@ which are internal fluent signals (not webhook payloads) and stay under
 
 Events available:
 
-- `Vatly\API\Webhooks\Events\OrderPaid` — carries `total`, `subtotal` (both `Vatly\API\Types\Money`), `taxSummary` (full per-rate breakdown), `invoiceNumber`, `paymentMethod`. Read the currency via `$event->total->currency` and minor units via `$event->total->toCents()` (there's no standalone `currency` field). Materialize local invoices without an extra API call.
+- `Vatly\API\Webhooks\Events\OrderPaid` — carries `total`, `subtotal` (both `Vatly\API\Types\Money`), `taxSummary` (full per-rate breakdown), `invoiceNumber`, `paymentMethod`. Read the currency via `$event->total->currency` and minor units via `$event->total->toMinorUnits()` (there's no standalone `currency` field). Materialize local invoices without an extra API call.
 - `Vatly\API\Webhooks\Events\OrderCanceled`: the local order's status is mirrored to `canceled` and its `cancellation_reason` is stored (`payment_failure` when payment recovery for the unpaid order was exhausted, otherwise left `null`).
 - `Vatly\API\Webhooks\Events\OrderChargebackReceived` / `OrderChargebackReversed` — dispute signals carrying the affected `orderId`, enriched with `customerId`, dispute `status`, totals and `taxSummary`; persisted to `vatly_chargebacks` (see below). Also react to suspend/reinstate access — a chargeback never mutates the local order row.
 - `Vatly\API\Webhooks\Events\OrderPaymentFailed` — same enriched order shape as `OrderPaid`; typically the start of dunning.
